@@ -54,11 +54,21 @@ class EvaluationConfig(FrozenModel):
     judge_model: str | None = None
     judge_criterion: str | None = None
 
+    @field_validator("required_phrases", "forbidden_phrases")
+    @classmethod
+    def validate_phrases_not_blank(cls, value: tuple[str, ...]) -> tuple[str, ...]:
+        # A blank phrase is a substring of every output: the rule could never differ.
+        if any(not phrase.strip() for phrase in value):
+            raise ValueError("Phrases must not be blank")
+        return value
+
     @field_validator("regex_patterns")
     @classmethod
     def validate_regex_patterns(cls, value: tuple[str, ...]) -> tuple[str, ...]:
         # Validate with the engine that evaluates the patterns.
         for pattern in value:
+            if not pattern:
+                raise ValueError("Regular expressions must not be empty")
             try:
                 regex.compile(pattern)
             except regex.error as error:
