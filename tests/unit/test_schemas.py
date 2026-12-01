@@ -38,3 +38,22 @@ def test_evaluation_rejects_inverted_word_range() -> None:
 def test_evaluation_rejects_invalid_patterns_and_schemas(field: str, value: object) -> None:
     with pytest.raises(ValidationError):
         EvaluationConfig.model_validate({field: value})
+
+
+@pytest.mark.parametrize(
+    ("field", "value", "message"),
+    [
+        ("required_phrases", ("Paris", ""), "Phrases must not be blank"),
+        ("forbidden_phrases", ("  \t",), "Phrases must not be blank"),
+        ("regex_patterns", ("",), "Regular expressions must not be empty"),
+    ],
+)
+def test_evaluation_rejects_blank_rules(field: str, value: tuple[str, ...], message: str) -> None:
+    with pytest.raises(ValidationError, match=message):
+        EvaluationConfig.model_validate({field: value})
+
+
+def test_evaluation_accepts_a_whitespace_regex() -> None:
+    config = EvaluationConfig(regex_patterns=(r"\s",), required_phrases=("a b",))
+
+    assert config.regex_patterns == (r"\s",)
