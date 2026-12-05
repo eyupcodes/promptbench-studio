@@ -14,6 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The Markdown export lists token counts and estimated cost per run, and shows the provider error of failed runs (HTML-escaped) instead of an empty block (#17).
 
 ### Fixed
+- `BenchmarkRunner` raises a clear `ValueError` for a `max_concurrency` below 1 instead of hanging forever on a zero-slot semaphore (#29).
 - `EvaluationConfig` rejects blank required or forbidden phrases and empty regular expressions instead of creating rules that always pass or always fail (#27).
 - A failed JSON Schema check explains itself with the failing path and reason (`$.items[1].id: ... is not of type 'integer'`, elided to 300 characters) instead of storing the whole schema and model output, and invalid JSON reports its line and column (#21).
 - Required and forbidden phrase rules compare text after Unicode NFKC normalization, so composed and decomposed accents or fullwidth forms no longer score a correct answer as failed or let a forbidden phrase through (#19).

@@ -2,6 +2,8 @@ import asyncio
 from decimal import Decimal
 from uuid import uuid4
 
+import pytest
+
 from promptbench_studio.benchmark.runner import BenchmarkRunner
 from promptbench_studio.domain.schemas import (
     BenchmarkDefinition,
@@ -85,3 +87,9 @@ async def test_runner_preserves_results_when_progress_callback_fails() -> None:
 
     assert len(results) == 2
     assert all(result.status is RunStatus.SUCCESS for result in results)
+
+
+@pytest.mark.parametrize("max_concurrency", [0, -1])
+def test_runner_rejects_non_positive_concurrency(max_concurrency: int) -> None:
+    with pytest.raises(ValueError, match="max_concurrency must be at least 1"):
+        BenchmarkRunner(SyntheticProvider(), max_concurrency=max_concurrency)
