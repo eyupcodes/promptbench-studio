@@ -21,6 +21,8 @@ LOGGER = logging.getLogger(__name__)
 
 class BenchmarkRunner:
     def __init__(self, provider: LLMProvider, max_concurrency: int = 5) -> None:
+        if max_concurrency < 1:
+            raise ValueError(f"max_concurrency must be at least 1, got {max_concurrency}")
         self._provider = provider
         self._semaphore = asyncio.Semaphore(max_concurrency)
 
