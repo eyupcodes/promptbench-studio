@@ -35,8 +35,12 @@ def _evaluate_regex(run_id: UUID, output: str, pattern: str) -> EvaluationResult
 
 
 def _fold(text: str) -> str:
-    """NFKC-normalise and case-fold, so equivalent spellings compare equal."""
-    return unicodedata.normalize("NFKC", text).casefold()
+    """NFKC-normalise and case-fold, so equivalent spellings compare equal.
+
+    casefold() turns the Turkish dotted capital İ into i plus a combining
+    dot (U+0307); drop that dot so İstanbul equals istanbul.
+    """
+    return unicodedata.normalize("NFKC", text).casefold().replace("i̇", "i")
 
 
 def evaluate_rules(run_id: UUID, output: str, config: EvaluationConfig) -> list[EvaluationResult]:

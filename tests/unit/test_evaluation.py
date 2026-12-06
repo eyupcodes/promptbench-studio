@@ -141,3 +141,15 @@ def test_json_schema_explanation_for_invalid_json() -> None:
     assert result.score == 0
     assert result.explanation.startswith("Invalid JSON: ")
     assert "line 1, column" in result.explanation
+
+
+def test_phrase_rules_treat_turkish_dotted_capital_i_as_i() -> None:
+    for output, phrase in (
+        ("İstanbul güzel", "istanbul"),
+        ("istanbul güzel", "İstanbul"),
+        ("İSTANBUL GÜZEL", "İstanbul"),
+    ):
+        required = evaluate_rules(uuid4(), output, EvaluationConfig(required_phrases=(phrase,)))
+        assert [r.score for r in required] == [1]
+        forbidden = evaluate_rules(uuid4(), output, EvaluationConfig(forbidden_phrases=(phrase,)))
+        assert [r.score for r in forbidden] == [0]
