@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- Required and forbidden phrase checks treat the Turkish dotted capital `İ` as `i`, so `İstanbul` matches `istanbul` (and vice versa) instead of a missed required phrase or a forbidden phrase slipping through (#31).
+
 ### Changed
 - Dependabot proposes monthly, grouped updates for pip and GitHub Actions dependencies and the Docker base image, and CI fails when coverage drops below 90% instead of 80% (#23).
 
