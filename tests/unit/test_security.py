@@ -126,5 +126,32 @@ def test_redacts_token_and_secret_assignments() -> None:
     assert sanitized.count("[REDACTED]") == 3
 
 
+@pytest.mark.parametrize(
+    ("text", "leaked"),
+    [
+        ('{"api_key": "abc123secret"}', "abc123secret"),
+        ("{'token': 'abc123secret'}", "abc123secret"),
+        ('{"error": {"message": "bad", "access_token": "abc123secret"}}', "abc123secret"),
+        ("password=hunter2hunter2", "hunter2hunter2"),
+        ('{"password": "hunter2hunter2"}', "hunter2hunter2"),
+        ("Bearer abc123xyz456 failed", "abc123xyz456"),
+        ('{"Authorization": "Bearer abc123xyz456"}', "abc123xyz456"),
+    ],
+)
+def test_redacts_quoted_json_keys_bare_bearer_tokens_and_passwords(text: str, leaked: str) -> None:
+    sanitized = redact_secrets(text)
+
+    assert leaked not in sanitized
+    assert "[REDACTED]" in sanitized
+
+
+def test_redaction_keeps_structure_and_prose_around_secrets() -> None:
+    assert redact_secrets('{"api_key": "abc123secret", "model": "m"}') == (
+        '{"api_key": "[REDACTED]", "model": "m"}'
+    )
+    assert redact_secrets("Bearer authentication required") == ("Bearer authentication required")
+    assert redact_secrets("the token limit was exceeded") == "the token limit was exceeded"
+
+
 def test_redaction_keeps_unrelated_text_and_skips_empty_secrets() -> None:
     assert redact_secrets("rate limit exceeded", secrets=("",)) == "rate limit exceeded"
