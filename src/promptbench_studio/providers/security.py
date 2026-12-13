@@ -6,13 +6,17 @@ import socket
 from urllib.parse import urlsplit
 
 BEARER_PATTERN = re.compile(r"(?i)(authorization\s*:\s*bearer\s+)[^\s,;]+")
-KEY_PATTERN = re.compile(r"(?i)((?:api[_-]?key|token|secret)\s*[=:]\s*)[^\s,;]+")
+BARE_BEARER_PATTERN = re.compile(r"(?i)\b(bearer\s+)(?=[\w.~+/=-]*\d)[\w.~+/=-]{8,}")
+KEY_PATTERN = re.compile(
+    r"""(?i)((?:api[_-]?key|token|secret|passw(?:or)?d)["']?\s*[=:]\s*["']?)[^\s,;"'}\]]+"""
+)
 PROVIDER_KEY_PATTERN = re.compile(r"(?<![\w-])(?:sk-(?:proj-|ant-api\d{2}-)?|gsk_)[A-Za-z0-9_-]+")
 URL_CREDENTIAL_PATTERN = re.compile(r"(?i)([a-z][a-z0-9+.-]*://[^\s:@/]+:)[^\s@/]+(@)")
 
 
 def redact_secrets(text: str, secrets: tuple[str, ...] = ()) -> str:
     sanitized = BEARER_PATTERN.sub(r"\1[REDACTED]", text)
+    sanitized = BARE_BEARER_PATTERN.sub(r"\1[REDACTED]", sanitized)
     sanitized = KEY_PATTERN.sub(r"\1[REDACTED]", sanitized)
     sanitized = PROVIDER_KEY_PATTERN.sub("[REDACTED]", sanitized)
     sanitized = URL_CREDENTIAL_PATTERN.sub(r"\1[REDACTED]\2", sanitized)
