@@ -13,6 +13,7 @@ from promptbench_studio.domain.schemas import (
 )
 from promptbench_studio.evaluation.engine import evaluate_deterministic
 from promptbench_studio.evaluation.judge import LLMJudgeEvaluator
+from promptbench_studio.providers.security import redact_secrets
 
 Completion = Callable[..., Awaitable[Any]]
 
@@ -29,15 +30,28 @@ async def evaluate_results(
         evaluations.extend(evaluate_deterministic(result, config))
         if config.judge_model and config.judge_criterion:
             judge = LLMJudgeEvaluator(judge_completion or litellm.acompletion)
-            evaluations.append(
-                await judge.evaluate(
+            try:
+                evaluation = await judge.evaluate(
                     run_id=result.id,
                     judge_model=config.judge_model,
                     criterion=config.judge_criterion,
                     candidate=result.output_text,
                     reference_answer=config.reference_answer,
                 )
-            )
+            except asyncio.CancelledError:
+                raise
+            except Exception as error:
+                # One failed judge call (rate limit, timeout, bad model name) must not
+                # discard the runs that already completed.
+                reason = redact_secrets(str(error) or type(error).__name__)
+                evaluation = EvaluationResult(
+                    run_id=result.id,
+                    evaluator_type="llm_judge",
+                    criterion=config.judge_criterion,
+                    score=None,
+                    explanation=f"Judge call failed: {reason}",
+                )
+            evaluations.append(evaluation)
     return evaluations
 
 
