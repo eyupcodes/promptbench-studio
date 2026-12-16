@@ -8,7 +8,7 @@ from uuid import UUID, uuid4
 
 import regex
 from jsonschema import SchemaError, validators
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 
 class FrozenModel(BaseModel):
@@ -93,6 +93,13 @@ class EvaluationConfig(FrozenModel):
         if value is not None and minimum is not None and value < minimum:
             raise ValueError("max_words must be greater than or equal to min_words")
         return value
+
+    @model_validator(mode="after")
+    def validate_judge_is_complete(self) -> "EvaluationConfig":
+        # The judge only runs with both values; one alone would be dropped silently.
+        if bool(self.judge_model) != bool(self.judge_criterion):
+            raise ValueError("judge_model and judge_criterion must be set together")
+        return self
 
 
 class BenchmarkDefinition(FrozenModel):
