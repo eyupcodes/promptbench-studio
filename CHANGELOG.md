@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Fixed
+- `EvaluationConfig` rejects a judge model without a judge criterion (and the reverse) instead of silently skipping the LLM judge, so the New Benchmark form now reports the incomplete judge setup (#37).
 - A failing judge call (rate limit, timeout, unknown judge model) no longer aborts the benchmark and loses the completed runs; it is recorded as an `llm_judge` result with no score and a redacted `Judge call failed: ...` explanation (#35).
 - `redact_secrets` also redacts JSON/dict-style entries with a quoted key (`{"api_key": "..."}`), `password` values and `Bearer <token>` outside an `Authorization:` header, so provider error bodies no longer leak them (#33).
 - Required and forbidden phrase checks treat the Turkish dotted capital `İ` as `i`, so `İstanbul` matches `istanbul` (and vice versa) instead of a missed required phrase or a forbidden phrase slipping through (#31).
