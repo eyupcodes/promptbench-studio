@@ -88,6 +88,26 @@ def test_inverted_word_limits_do_not_run_benchmark(
     run_benchmark.assert_not_called()
 
 
+@pytest.mark.parametrize(
+    ("widget_type", "label", "value"),
+    [
+        ("text_input", "Optional judge model", "synthetic/judge"),
+        ("text_area", "Optional judge criterion", "Accuracy"),
+    ],
+)
+def test_half_configured_judge_does_not_run_benchmark(
+    benchmark_app: AppTest, run_benchmark: Mock, widget_type: str, label: str, value: str
+) -> None:
+    widget = next(item for item in getattr(benchmark_app, widget_type) if item.label == label)
+    widget.set_value(value)
+    benchmark_app.button[0].click().run()
+
+    assert not benchmark_app.exception
+    assert "judge_model and judge_criterion" in benchmark_app.error[0].value
+    assert not benchmark_app.success
+    run_benchmark.assert_not_called()
+
+
 @pytest.mark.parametrize("customize", [False, True])
 def test_valid_form_passes_configuration_and_selected_models_to_runner(
     benchmark_app: AppTest, run_benchmark: Mock, models: list[ModelTarget], customize: bool
