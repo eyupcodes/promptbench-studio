@@ -57,3 +57,22 @@ def test_evaluation_accepts_a_whitespace_regex() -> None:
     config = EvaluationConfig(regex_patterns=(r"\s",), required_phrases=("a b",))
 
     assert config.regex_patterns == (r"\s",)
+
+
+@pytest.mark.parametrize(
+    "fields",
+    [
+        {"judge_model": "synthetic/judge"},
+        {"judge_criterion": "Accuracy"},
+    ],
+)
+def test_evaluation_rejects_half_configured_judge(fields: dict[str, str]) -> None:
+    with pytest.raises(ValidationError, match="judge_model and judge_criterion"):
+        EvaluationConfig.model_validate(fields)
+
+
+def test_evaluation_accepts_a_complete_or_absent_judge() -> None:
+    config = EvaluationConfig(judge_model="synthetic/judge", judge_criterion="Accuracy")
+
+    assert config.judge_model == "synthetic/judge"
+    assert EvaluationConfig().judge_model is None
