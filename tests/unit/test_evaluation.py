@@ -183,3 +183,11 @@ def test_json_schema_resolves_local_references() -> None:
 
     assert evaluate_json_schema(uuid4(), '{"id": 1}', schema).score == 1
     assert evaluate_json_schema(uuid4(), '{"id": "x"}', schema).score == 0
+
+
+@pytest.mark.parametrize("output", ["NaN", "Infinity", "-Infinity", '{"score": NaN}'])
+def test_json_schema_rejects_non_standard_json_constants(output: str) -> None:
+    result = evaluate_json_schema(uuid4(), output, {})
+
+    assert result.score == 0
+    assert result.explanation.startswith("Invalid JSON: ")
