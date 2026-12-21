@@ -2,6 +2,8 @@ import json
 import time
 from uuid import uuid4
 
+import pytest
+
 from promptbench_studio.domain.schemas import (
     EvaluationConfig,
     RunResult,
@@ -153,3 +155,31 @@ def test_phrase_rules_treat_turkish_dotted_capital_i_as_i() -> None:
         assert [r.score for r in required] == [1]
         forbidden = evaluate_rules(uuid4(), output, EvaluationConfig(forbidden_phrases=(phrase,)))
         assert [r.score for r in forbidden] == [0]
+
+
+@pytest.mark.parametrize(
+    "schema",
+    [
+        {"$ref": "#/definitions/missing"},
+        {"$ref": "https://example.invalid/schema.json"},
+    ],
+)
+def test_json_schema_with_unresolvable_reference_fails_instead_of_raising(
+    schema: dict[str, object],
+) -> None:
+    result = evaluate_json_schema(uuid4(), "{}", schema)
+
+    assert result.score == 0
+    assert result.evaluator_type == "json_schema"
+    assert result.explanation.startswith("Schema reference could not be resolved: ")
+
+
+def test_json_schema_resolves_local_references() -> None:
+    schema = {
+        "type": "object",
+        "properties": {"id": {"$ref": "#/$defs/id"}},
+        "$defs": {"id": {"type": "integer"}},
+    }
+
+    assert evaluate_json_schema(uuid4(), '{"id": 1}', schema).score == 1
+    assert evaluate_json_schema(uuid4(), '{"id": "x"}', schema).score == 0
