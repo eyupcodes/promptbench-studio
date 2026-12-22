@@ -57,7 +57,9 @@ def export_json(results: Sequence[RunResult]) -> str:
 def export_markdown(results: Sequence[RunResult]) -> str:
     lines = ["# PromptBench Studio Report", ""]
     for result in results:
-        output = html.escape(result.output_text)
+        # Entities are not decoded inside a fence, so quotes stay verbatim: only
+        # characters that could open a tag need escaping.
+        output = html.escape(result.output_text, quote=False)
         fence = "`" * max(4, _longest_backtick_run(output) + 1)
         metrics = result.metrics
         details = [
