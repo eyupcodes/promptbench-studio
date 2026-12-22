@@ -55,6 +55,16 @@ def test_json_and_markdown_exports_escape_content() -> None:
     assert markdown.endswith("````\n")
 
 
+def test_markdown_export_keeps_quotes_in_model_output_readable() -> None:
+    result = result_with_output('{"name": "O\'Brien", "tag": "<b>"}')
+
+    markdown = export_markdown([result])
+
+    assert '{"name": "O\'Brien", "tag": "&lt;b&gt;"}' in markdown
+    assert "&quot;" not in markdown
+    assert "&#x27;" not in markdown
+
+
 def test_markdown_export_lists_tokens_and_cost() -> None:
     markdown = export_markdown([result_with_output("hello")])
 
