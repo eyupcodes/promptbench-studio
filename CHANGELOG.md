@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Fixed
+- Required and forbidden phrase rules fold the Turkish dotless i (U+0131) to `i`, so a phrase written as `ısparta` matches `ISPARTA`; words that differ only in that letter are no longer told apart (#43).
 - The Markdown export no longer turns quotes and apostrophes in model output into `&quot;` and `&#x27;`, so JSON answers stay readable; `&`, `<` and `>` are still escaped (#41).
 - The JSON Schema check records a failed `json_schema` result for an unresolvable `$ref` instead of raising and aborting the evaluation of all runs, resolves local references only (no network fetch of remote `$ref`s), and treats `NaN`/`Infinity` output as invalid JSON (#39).
 - `EvaluationConfig` rejects a judge model without a judge criterion (and the reverse) instead of silently skipping the LLM judge, so the New Benchmark form now reports the incomplete judge setup (#37).
