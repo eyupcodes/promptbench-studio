@@ -38,9 +38,12 @@ def _fold(text: str) -> str:
     """NFKC-normalise and case-fold, so equivalent spellings compare equal.
 
     casefold() turns the Turkish dotted capital İ into i plus a combining
-    dot (U+0307); drop that dot so İstanbul equals istanbul.
+    dot (U+0307); drop that dot so İstanbul equals istanbul. The dotless i (U+0131,
+    what Turkish lowercasing makes of I) is folded to i as well, so a phrase
+    written with it matches ISPARTA; words that differ only in that letter are
+    not told apart.
     """
-    return unicodedata.normalize("NFKC", text).casefold().replace("i̇", "i")
+    return unicodedata.normalize("NFKC", text).casefold().replace("i̇", "i").replace("\u0131", "i")
 
 
 def evaluate_rules(run_id: UUID, output: str, config: EvaluationConfig) -> list[EvaluationResult]:

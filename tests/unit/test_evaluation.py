@@ -157,6 +157,17 @@ def test_phrase_rules_treat_turkish_dotted_capital_i_as_i() -> None:
         assert [r.score for r in forbidden] == [0]
 
 
+def test_phrase_rules_treat_turkish_dotless_i_as_i() -> None:
+    for output, phrase in (
+        ("ISPARTA gülü", "\u0131sparta"),
+        ("\u0131sparta gülü", "ISPARTA"),
+    ):
+        required = evaluate_rules(uuid4(), output, EvaluationConfig(required_phrases=(phrase,)))
+        assert [r.score for r in required] == [1]
+        forbidden = evaluate_rules(uuid4(), output, EvaluationConfig(forbidden_phrases=(phrase,)))
+        assert [r.score for r in forbidden] == [0]
+
+
 @pytest.mark.parametrize(
     "schema",
     [
