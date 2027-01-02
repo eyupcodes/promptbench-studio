@@ -134,3 +134,32 @@ def test_comparison_with_only_unscored_evaluations_does_not_recommend_a_model(
     assert not any("Recommended model:" in item.value for item in app.success)
     assert not app.get("plotly_chart")
     assert app.info
+
+
+def test_comparison_scores_repeated_runs_individually_and_recommends_on_model_average() -> None:
+    test_id = uuid4()
+    runs = [
+        RunResult(
+            test_id=test_id,
+            model_id=uuid4(),
+            model_key=model,
+            output_text="answer",
+            metrics=UsageMetrics(latency_ms=10),
+            status=RunStatus.SUCCESS,
+        )
+        for model in ("demo/repeated", "demo/repeated", "demo/single")
+    ]
+    evaluations = [
+        EvaluationResult(
+            run_id=run.id, evaluator_type="test", criterion="c", score=score, explanation="e"
+        )
+        for run, score in zip(runs, (1.0, 0.5, 0.6), strict=True)
+    ]
+
+    app = comparison_app(runs, evaluations)
+
+    assert not app.exception
+    table = app.dataframe[0].value
+    assert list(table["quality_score"]) == [1.0, 0.5, 0.6]
+    recommendations = [item.value for item in app.success if "Recommended model:" in item.value]
+    assert recommendations[0].startswith("Recommended model: demo/repeated.")

@@ -1,11 +1,13 @@
 """Comparison reporting helpers."""
 
+from collections import defaultdict
 from collections.abc import Mapping, Sequence
 from typing import Any
+from uuid import UUID
 
 import pandas as pd
 
-from promptbench_studio.domain.schemas import RunResult, RunStatus
+from promptbench_studio.domain.schemas import EvaluationResult, RunResult, RunStatus
 
 
 def build_comparison(results: Sequence[RunResult]) -> pd.DataFrame:
@@ -31,6 +33,27 @@ def build_comparison(results: Sequence[RunResult]) -> pd.DataFrame:
             }
         )
     return pd.DataFrame(rows)
+
+
+def run_quality_scores(evaluations: Sequence[EvaluationResult]) -> dict[UUID, float]:
+    """Mean numeric evaluation score of each run; runs without a score are omitted."""
+    scores: dict[UUID, list[float]] = defaultdict(list)
+    for evaluation in evaluations:
+        if evaluation.score is not None:
+            scores[evaluation.run_id].append(evaluation.score)
+    return {run_id: sum(values) / len(values) for run_id, values in scores.items()}
+
+
+def model_quality_scores(
+    results: Sequence[RunResult], evaluations: Sequence[EvaluationResult]
+) -> dict[str, float]:
+    """Mean quality of each model across all of its scored runs (repeated runs included)."""
+    by_run = run_quality_scores(evaluations)
+    by_model: dict[str, list[float]] = defaultdict(list)
+    for result in results:
+        if result.id in by_run:
+            by_model[result.model_key].append(by_run[result.id])
+    return {model: sum(values) / len(values) for model, values in by_model.items()}
 
 
 def select_best_model(

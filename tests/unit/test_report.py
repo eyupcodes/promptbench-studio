@@ -1,8 +1,13 @@
 from decimal import Decimal
 from uuid import uuid4
 
-from promptbench_studio.domain.schemas import RunResult, RunStatus, UsageMetrics
-from promptbench_studio.services.report_service import build_comparison, select_best_model
+from promptbench_studio.domain.schemas import EvaluationResult, RunResult, RunStatus, UsageMetrics
+from promptbench_studio.services.report_service import (
+    build_comparison,
+    model_quality_scores,
+    run_quality_scores,
+    select_best_model,
+)
 
 
 def make_result(model: str, latency: int, cost: str | None) -> RunResult:
@@ -54,3 +59,39 @@ def test_select_best_model_ignores_unscored_models() -> None:
     results = [make_result("unscored", 1, "0.001"), make_result("scored", 50, "0.2")]
 
     assert select_best_model(results, {"scored": 0.8}) == "scored"
+
+
+def make_evaluation(run: RunResult, score: float | None) -> EvaluationResult:
+    return EvaluationResult(
+        run_id=run.id, evaluator_type="test", criterion="c", score=score, explanation="e"
+    )
+
+
+def test_run_quality_scores_average_each_run_and_skip_unscored() -> None:
+    first, second, unscored = (make_result("a", 1, None) for _ in range(3))
+    evaluations = [
+        make_evaluation(first, 1.0),
+        make_evaluation(first, 0.5),
+        make_evaluation(second, 0.0),
+        make_evaluation(unscored, None),
+    ]
+
+    assert run_quality_scores(evaluations) == {first.id: 0.75, second.id: 0.0}
+
+
+def test_model_quality_scores_average_repeated_runs_of_a_model() -> None:
+    first, second, other = (
+        make_result("a", 1, None),
+        make_result("a", 1, None),
+        make_result("b", 1, None),
+    )
+    evaluations = [
+        make_evaluation(first, 1.0),
+        make_evaluation(second, 0.5),
+        make_evaluation(other, 0.6),
+    ]
+
+    scores = model_quality_scores([first, second, other], evaluations)
+
+    assert scores == {"a": 0.75, "b": 0.6}
+    assert select_best_model([first, second, other], scores) == "a"
