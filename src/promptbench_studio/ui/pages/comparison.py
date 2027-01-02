@@ -4,7 +4,12 @@ import pandas as pd
 import streamlit as st
 
 from promptbench_studio.services.export_service import export_csv, export_json, export_markdown
-from promptbench_studio.services.report_service import build_comparison, select_best_model
+from promptbench_studio.services.report_service import (
+    build_comparison,
+    model_quality_scores,
+    run_quality_scores,
+    select_best_model,
+)
 from promptbench_studio.ui.charts import scatter_chart
 
 
@@ -39,18 +44,11 @@ def render() -> None:
             )
 
     evaluations = st.session_state.current_evaluations
-    scores_by_run: dict[str, list[float]] = {}
-    for evaluation in evaluations:
-        if evaluation.score is not None:
-            scores_by_run.setdefault(str(evaluation.run_id), []).append(evaluation.score)
+    run_scores = run_quality_scores(evaluations)
+    quality_by_model = model_quality_scores(results, evaluations)
     frame = build_comparison(results)
-    quality_by_model = {
-        result.model_key: sum(scores_by_run[str(result.id)]) / len(scores_by_run[str(result.id)])
-        for result in results
-        if scores_by_run.get(str(result.id))
-    }
     frame["quality_score"] = pd.Series(
-        [quality_by_model.get(result.model_key) for result in results],
+        [run_scores.get(result.id) for result in results],
         dtype="float64",
     )
     winner = select_best_model(results, quality_by_model)
